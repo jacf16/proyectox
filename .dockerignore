@@ -16,5 +16,6 @@ storage/framework/views/*
 .dockerignore
 docker-compose.yml
 docker/
+!docker/php/entrypoint.sh
 README.md
 tests/

@@ -6,13 +6,19 @@ services:
     container_name: proyectox_app
     restart: unless-stopped
     working_dir: /var/www
+    environment:
+      DB_HOST: ${DB_HOST:-sqlserver}
+      DB_DATABASE: ${DB_DATABASE:-proyectox}
+      DB_USERNAME: ${DB_USERNAME:-sa}
+      DB_PASSWORD: ${DB_PASSWORD:-YourStrong!Passw0rd}
+      INSTALL_FILAMENT: "true"
     volumes:
       - ./:/var/www
       - ./docker/php/php.ini:/usr/local/etc/php/conf.d/zz-custom.ini:ro
     networks:
       - proyectox_net
     depends_on:
-      - mysql
+      - sqlserver
 
   nginx:
     image: nginx:1.27-alpine
@@ -28,38 +34,34 @@ services:
     networks:
       - proyectox_net
 
-  mysql:
-    image: mysql:8.0
-    container_name: proyectox_mysql
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: proyectox_sqlserver
     restart: unless-stopped
+    user: root
     ports:
-      - "3307:3306"
+      - "1433:1433"
     environment:
-      MYSQL_DATABASE: ${DB_DATABASE:-proyectox}
-      MYSQL_USER: ${DB_USERNAME:-laravel}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootsecret}
-      MYSQL_ALLOW_EMPTY_PASSWORD: "no"
-    command: --default-authentication-plugin=mysql_native_password
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${DB_PASSWORD:-YourStrong!Passw0rd}
+      MSSQL_PID: "Developer"
     volumes:
-      - proyectox_mysql_data:/var/lib/mysql
+      - proyectox_sqlserver_data:/var/opt/mssql
     networks:
       - proyectox_net
 
-  phpmyadmin:
-    image: phpmyadmin:5-apache
-    container_name: proyectox_phpmyadmin
+  adminer:
+    image: adminer:latest
+    container_name: proyectox_adminer
     restart: unless-stopped
     ports:
-      - "8004:80"
+      - "8004:8080"
     environment:
-      PMA_HOST: mysql
-      PMA_PORT: 3306
-      PMA_USER: root
-      PMA_PASSWORD: ${DB_ROOT_PASSWORD:-rootsecret}
-      UPLOAD_LIMIT: 256M
+      ADMINER_DEFAULT_SERVER: sqlserver
+      ADMINER_DEFAULT_DRIVER: mssql
+      ADMINER_DESIGN: pepa-linha
     depends_on:
-      - mysql
+      - sqlserver
     networks:
       - proyectox_net
 
@@ -68,5 +70,5 @@ networks:
     driver: bridge
 
 volumes:
-  proyectox_mysql_data:
+  proyectox_sqlserver_data:
     driver: local
